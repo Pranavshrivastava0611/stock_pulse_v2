@@ -83,10 +83,13 @@ export default function RootLayout() {
             name="symbol/[symbol]"
             options={{
               headerShown: true,
-              headerTitle: 'Symbol Details',
+              headerTitle: 'DETAIL',
               headerStyle: { backgroundColor: colors.background },
               headerTintColor: colors.text.primary,
-              headerTitleStyle: { fontFamily: 'Inter_500Medium' },
+              headerTitleStyle: {
+                fontFamily: 'IBMPlexMono_500Medium',
+                fontSize: 15,
+              },
             }}
           />
         </Stack>

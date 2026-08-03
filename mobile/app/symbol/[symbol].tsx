@@ -7,11 +7,9 @@ import {
   ActivityIndicator,
   SafeAreaView,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTransactions } from '../../src/hooks/useTransactions';
 import { usePortfolioStore } from '../../src/store/portfolioStore';
-import { SplitFlapPrice } from '../../src/components/SplitFlapPrice';
 import { colors } from '../../src/theme/colors';
 import { fonts, fontWeights } from '../../src/theme/typography';
 import { formatCurrency, formatPercent, getPnLGlyph } from '../../src/utils/formatCurrency';
@@ -28,10 +26,9 @@ export default function SymbolDetailScreen() {
   const transactions = data?.transactions || [];
   const currentPrice = livePriceEntry?.price ?? null;
 
-  const formattedPrice = currentPrice !== null ? currentPrice.toFixed(2) : null;
-
   return (
     <SafeAreaView style={styles.container}>
+      <Stack.Screen options={{ title: normalizedSymbol }} />
       {isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator color={colors.text.primary} size="small" />
@@ -39,39 +36,23 @@ export default function SymbolDetailScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {/* Header Banner */}
-          <Animated.View
-            entering={FadeInDown.delay(100).springify().damping(15)}
-            style={styles.headerCard}
-          >
-            <View style={styles.headerGlowLine} />
+          <View style={styles.headerCard}>
             <View style={styles.headerRow}>
               <View>
                 <Text style={styles.symbolLabel}>TICKER SYMBOL</Text>
                 <Text style={styles.symbolTitle}>{normalizedSymbol}</Text>
               </View>
               <View style={styles.priceContainer}>
-                <Text style={styles.priceLabel}>LIVE PRICE (INR)</Text>
-                <View style={styles.priceFlapWrapper}>
-                  {formattedPrice !== null ? (
-                    <SplitFlapPrice
-                      value={formattedPrice}
-                      size={22}
-                      textColor={colors.secondary}
-                      backgroundColor="#11131C"
-                    />
-                  ) : (
-                    <Text style={styles.priceValuePlaceholder}>₹ --.--</Text>
-                  )}
-                </View>
+                <Text style={styles.priceLabel}>LIVE PRICE</Text>
+                <Text style={styles.priceValueText}>
+                  {currentPrice !== null ? formatCurrency(currentPrice) : '₹ --.--'}
+                </Text>
               </View>
             </View>
-          </Animated.View>
+          </View>
 
           {/* Open Lots Section */}
-          <Animated.View
-            entering={FadeInDown.delay(200).springify().damping(15)}
-            style={styles.section}
-          >
+          <View style={styles.section}>
             <Text style={styles.sectionTitle}>OPEN BUY LOTS ({openLots.length})</Text>
             {openLots.length === 0 ? (
               <View style={styles.emptyCard}>
@@ -121,13 +102,10 @@ export default function SymbolDetailScreen() {
                 })}
               </View>
             )}
-          </Animated.View>
+          </View>
 
           {/* Closed Lots / History Section */}
-          <Animated.View
-            entering={FadeInDown.delay(300).springify().damping(15)}
-            style={styles.section}
-          >
+          <View style={styles.section}>
             <Text style={styles.sectionTitle}>TRANSACTION AUDIT LOG</Text>
             {transactions.length === 0 ? (
               <View style={styles.emptyCard}>
@@ -190,7 +168,7 @@ export default function SymbolDetailScreen() {
                 })}
               </View>
             )}
-          </Animated.View>
+          </View>
         </ScrollView>
       )}
     </SafeAreaView>
@@ -215,25 +193,10 @@ const styles = StyleSheet.create({
   headerCard: {
     marginHorizontal: 16,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: 18,
-    position: 'relative',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  headerGlowLine: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-    backgroundColor: colors.primary,
   },
   headerRow: {
     flexDirection: 'row',
@@ -249,7 +212,7 @@ const styles = StyleSheet.create({
   },
   symbolTitle: {
     fontFamily: fonts.monoBold,
-    fontSize: 26,
+    fontSize: 24,
     color: colors.text.primary,
     letterSpacing: 1,
   },
@@ -263,14 +226,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 4,
   },
-  priceFlapWrapper: {
-    height: 28,
-    justifyContent: 'center',
-  },
-  priceValuePlaceholder: {
+  priceValueText: {
     fontFamily: fonts.monoMedium,
     fontSize: 18,
-    color: colors.text.muted,
+    color: colors.text.primary,
   },
   section: {
     marginHorizontal: 16,
@@ -285,7 +244,7 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.divider,
     paddingHorizontal: 20,
@@ -298,21 +257,16 @@ const styles = StyleSheet.create({
   },
   tableCard: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.divider,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
   },
   tableHeader: {
     flexDirection: 'row',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },

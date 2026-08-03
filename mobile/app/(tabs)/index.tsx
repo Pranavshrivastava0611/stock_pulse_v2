@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -9,18 +9,11 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { usePortfolio } from '../../src/hooks/usePortfolio';
 import { useWebSocket } from '../../src/hooks/useWebSocket';
 import { usePortfolioStore } from '../../src/store/portfolioStore';
 import { useAuthStore } from '../../src/store/authStore';
 import { HoldingRow } from '../../src/components/HoldingRow';
-import { SplitFlapPrice } from '../../src/components/SplitFlapPrice';
 import { colors } from '../../src/theme/colors';
 import { fonts, fontWeights } from '../../src/theme/typography';
 import { formatCurrency, formatPercent, getPnLGlyph } from '../../src/utils/formatCurrency';
@@ -36,74 +29,41 @@ export default function PortfolioHomeScreen() {
   const totalUnrealizedPnLPercent = usePortfolioStore((state) => state.totalUnrealizedPnLPercent);
   const logout = useAuthStore((state) => state.logout);
 
-  const formattedTotalValue = totalValue ? Math.round(totalValue).toString() : '0';
-
   const isGain = totalUnrealizedPnL > 0;
   const glyph = getPnLGlyph(totalUnrealizedPnL);
   const pnlWeight = isGain ? fontWeights.gain : fontWeights.loss;
 
-  // Live Pulse animations
-  const pulseScale = useSharedValue(1);
-  const pulseOpacity = useSharedValue(0.6);
-
-  useEffect(() => {
-    pulseScale.value = withRepeat(
-      withTiming(2.5, { duration: 1600 }),
-      -1,
-      false
-    );
-    pulseOpacity.value = withRepeat(
-      withTiming(0, { duration: 1600 }),
-      -1,
-      false
-    );
-  }, []);
-
-  const pulsingRingStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseScale.value }],
-    opacity: pulseOpacity.value,
-  }));
-
   return (
     <SafeAreaView style={styles.container}>
-      {/* Signature Inverted Departure Board Header */}
+      {/* Signature Ticker Header */}
       <View style={styles.signatureHeader}>
         <View style={styles.headerTopRow}>
-          <Text style={styles.headerLabel}>PORTFOLIO VALUE (INR)</Text>
+          <Text style={styles.headerLabel}>PORTFOLIO VALUE</Text>
           <View style={styles.connectionStatus}>
-            <View style={styles.statusDotContainer}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: isConnected ? colors.up : colors.text.muted },
-                ]}
-              />
-              {isConnected && (
-                <Animated.View
-                  style={[
-                    styles.pulsingRing,
-                    { backgroundColor: colors.up },
-                    pulsingRingStyle,
-                  ]}
-                />
-              )}
-            </View>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isConnected ? colors.up : colors.text.muted },
+              ]}
+            />
             <Text style={styles.statusText}>{isConnected ? 'LIVE' : 'OFFLINE'}</Text>
           </View>
         </View>
 
         <View style={styles.tickerContainer}>
-          <Text style={styles.currencySymbol}>₹</Text>
-          <SplitFlapPrice
-            value={formattedTotalValue}
-            size={34}
-            textColor={colors.secondary}
-            backgroundColor="#11131C"
-          />
+          <Text style={styles.totalValueText}>{formatCurrency(totalValue)}</Text>
         </View>
 
         <View style={styles.pnlHeaderRow}>
-          <Text style={[styles.headerPnlText, { fontWeight: pnlWeight, color: isGain ? colors.up : totalUnrealizedPnL < 0 ? colors.down : colors.text.primary }]}>
+          <Text
+            style={[
+              styles.headerPnlText,
+              {
+                fontWeight: pnlWeight,
+                color: isGain ? colors.up : totalUnrealizedPnL < 0 ? colors.down : colors.text.primary,
+              },
+            ]}
+          >
             UNREALIZED P&L: {glyph} {formatCurrency(totalUnrealizedPnL)} ({formatPercent(totalUnrealizedPnLPercent)})
           </Text>
           <TouchableOpacity onPress={logout} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -179,27 +139,12 @@ const styles = StyleSheet.create({
   connectionStatus: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  statusDotContainer: {
-    width: 8,
-    height: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
+    gap: 6,
   },
   statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    zIndex: 2,
-  },
-  pulsingRing: {
-    position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    zIndex: 1,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   statusText: {
     fontFamily: fonts.monoMedium,
@@ -210,20 +155,19 @@ const styles = StyleSheet.create({
   tickerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 6,
+    marginVertical: 4,
   },
-  currencySymbol: {
-    fontFamily: fonts.monoBold,
+  totalValueText: {
+    fontFamily: fonts.monoMedium,
     fontSize: 32,
     color: colors.text.primary,
-    marginRight: 6,
   },
   pnlHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 10,
-    paddingTop: 10,
+    marginTop: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
@@ -259,11 +203,11 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingVertical: 12,
-    paddingBottom: 110, // Extra padding to clear the custom floating bottom tab bar
+    paddingBottom: 24, // Tab bar is inline, so we only need regular padding
   },
   emptyListContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingBottom: 110,
+    paddingBottom: 24,
   },
 });

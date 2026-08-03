@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,43 +11,17 @@ import {
   TextInputProps,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-} from 'react-native-reanimated';
 import { api } from '../../src/services/api';
 import { useAuthStore } from '../../src/store/authStore';
 import { colors } from '../../src/theme/colors';
 import { fonts } from '../../src/theme/typography';
 
-interface GlowingInputProps extends TextInputProps {
+interface ClassyInputProps extends TextInputProps {
   label: string;
 }
 
-const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
+const ClassyInput: React.FC<ClassyInputProps> = ({ label, ...props }) => {
   const [isFocused, setIsFocused] = useState(false);
-  const borderGlow = useSharedValue(0);
-
-  useEffect(() => {
-    borderGlow.value = withTiming(isFocused ? 1 : 0, { duration: 200 });
-  }, [isFocused]);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      borderColor: withTiming(isFocused ? colors.primary : colors.divider, {
-        duration: 200,
-      }),
-      shadowColor: colors.primary,
-      shadowOpacity: borderGlow.value * 0.35,
-      shadowRadius: borderGlow.value * 8,
-      shadowOffset: { width: 0, height: 0 },
-      backgroundColor: withTiming(
-        isFocused ? 'rgba(79, 70, 229, 0.04)' : colors.inputBackground,
-        { duration: 200 }
-      ),
-    };
-  });
 
   return (
     <View style={styles.inputWrapper}>
@@ -61,7 +35,15 @@ const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
       >
         {label}
       </Text>
-      <Animated.View style={[styles.inputContainer, animatedStyle]}>
+      <View
+        style={[
+          styles.inputContainer,
+          {
+            borderColor: isFocused ? colors.primary : colors.divider,
+            backgroundColor: isFocused ? 'rgba(79, 70, 229, 0.03)' : colors.inputBackground,
+          },
+        ]}
+      >
         <TextInput
           {...props}
           onFocus={(e) => {
@@ -75,7 +57,7 @@ const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
           style={styles.input}
           placeholderTextColor={colors.text.muted}
         />
-      </Animated.View>
+      </View>
     </View>
   );
 };
@@ -89,20 +71,6 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-
-  // Tactile button animations
-  const buttonScale = useSharedValue(1);
-  const animatedButtonStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
-
-  const handlePressIn = () => {
-    buttonScale.value = withTiming(0.96, { duration: 100 });
-  };
-
-  const handlePressOut = () => {
-    buttonScale.value = withTiming(1, { duration: 100 });
-  };
 
   const handleSignup = async () => {
     if (!email || !password) {
@@ -143,8 +111,6 @@ export default function SignupScreen() {
     >
       <View style={styles.content}>
         <View style={styles.cardContainer}>
-          <View style={styles.accentGlowLine} />
-
           <View style={styles.headerGroup}>
             <Text style={styles.brandTitle}>CREATE ACCOUNT</Text>
             <Text style={styles.brandSubtitle}>Start tracking your portfolio with FIFO P&L accuracy</Text>
@@ -157,7 +123,7 @@ export default function SignupScreen() {
           ) : null}
 
           <View style={styles.formGroup}>
-            <GlowingInput
+            <ClassyInput
               label="EMAIL ADDRESS"
               value={email}
               onChangeText={setEmail}
@@ -167,7 +133,7 @@ export default function SignupScreen() {
               autoCorrect={false}
             />
 
-            <GlowingInput
+            <ClassyInput
               label="PASSWORD"
               value={password}
               onChangeText={setPassword}
@@ -175,7 +141,7 @@ export default function SignupScreen() {
               secureTextEntry
             />
 
-            <GlowingInput
+            <ClassyInput
               label="CONFIRM PASSWORD"
               value={confirmPassword}
               onChangeText={setConfirmPassword}
@@ -184,19 +150,16 @@ export default function SignupScreen() {
             />
 
             <TouchableOpacity
+              style={styles.button}
               onPress={handleSignup}
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
               disabled={loading}
-              activeOpacity={1}
+              activeOpacity={0.8}
             >
-              <Animated.View style={[styles.button, animatedButtonStyle]}>
-                {loading ? (
-                  <ActivityIndicator color={colors.buttonText} size="small" />
-                ) : (
-                  <Text style={styles.buttonText}>SIGN UP</Text>
-                )}
-              </Animated.View>
+              {loading ? (
+                <ActivityIndicator color={colors.buttonText} size="small" />
+              ) : (
+                <Text style={styles.buttonText}>SIGN UP</Text>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -225,25 +188,10 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: 24,
-    position: 'relative',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  accentGlowLine: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-    backgroundColor: colors.primary,
   },
   headerGroup: {
     marginBottom: 24,
@@ -267,7 +215,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
     marginBottom: 20,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   errorText: {
     fontFamily: fonts.sans,
@@ -287,13 +235,12 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   inputContainer: {
-    borderRadius: 12,
-    borderWidth: 1.5,
-    overflow: 'hidden',
+    borderRadius: 8,
+    borderWidth: 1,
   },
   input: {
     fontFamily: fonts.mono,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.text.primary,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -302,13 +249,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.buttonBackground,
     paddingVertical: 14,
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 8,
     marginTop: 10,
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
   },
   buttonText: {
     fontFamily: fonts.monoBold,

@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import Animated, {
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
 import { Feather } from '@expo/vector-icons';
@@ -14,7 +11,7 @@ export const CustomTabBar: React.FC<BottomTabBarProps> = ({
   descriptors,
   navigation,
 }) => {
-  const [containerWidth, setContainerWidth] = useState(0);
+  const insets = useSafeAreaInsets();
 
   const getTabIconAndLabel = (routeName: string) => {
     switch (routeName) {
@@ -29,38 +26,16 @@ export const CustomTabBar: React.FC<BottomTabBarProps> = ({
     }
   };
 
-  const totalTabs = state.routes.length;
-  const paddingHorizontal = 10;
-  const usableWidth = containerWidth - paddingHorizontal * 2;
-  const tabWidth = usableWidth / totalTabs;
-
-  const animatedIndicatorStyle = useAnimatedStyle(() => {
-    if (containerWidth === 0) return { opacity: 0 };
-    return {
-      width: tabWidth,
-      transform: [
-        {
-          translateX: withSpring(state.index * tabWidth, {
-            damping: 18,
-            stiffness: 130,
-          }),
-        },
-      ],
-      opacity: 1,
-    };
-  });
-
   return (
     <View
-      style={styles.outerContainer}
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      style={[
+        styles.outerContainer,
+        {
+          paddingBottom: insets.bottom || 8,
+          height: 60 + (insets.bottom || 8),
+        },
+      ]}
     >
-      {containerWidth > 0 && (
-        <View style={[styles.indicatorWrapper, { left: paddingHorizontal, width: usableWidth }]}>
-          <Animated.View style={[styles.indicator, animatedIndicatorStyle]} />
-        </View>
-      )}
-
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
@@ -85,8 +60,8 @@ export const CustomTabBar: React.FC<BottomTabBarProps> = ({
           });
         };
 
-        const activeColor = colors.secondary; // Neon Cyan for active state
-        const inactiveColor = colors.text.muted;
+        const activeColor = colors.text.primary; // Classy white active state
+        const inactiveColor = colors.text.muted;   // Muted grey inactive state
 
         return (
           <TouchableOpacity
@@ -102,7 +77,7 @@ export const CustomTabBar: React.FC<BottomTabBarProps> = ({
           >
             <Feather
               name={icon}
-              size={20}
+              size={19}
               color={isFocused ? activeColor : inactiveColor}
               style={styles.icon}
             />
@@ -127,52 +102,24 @@ export const CustomTabBar: React.FC<BottomTabBarProps> = ({
 const styles = StyleSheet.create({
   outerContainer: {
     flexDirection: 'row',
-    position: 'absolute',
-    bottom: 24,
-    left: '4%',
-    right: '4%',
-    height: 68,
-    backgroundColor: 'rgba(21, 23, 34, 0.92)',
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: 'rgba(79, 70, 229, 0.35)', // Electric Indigo semi-transparent border
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 10,
-    // Native shadows
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  indicatorWrapper: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    zIndex: 0,
-  },
-  indicator: {
-    height: 44,
-    backgroundColor: 'rgba(79, 70, 229, 0.16)', // Subtle electric indigo glowing backdrop
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(79, 70, 229, 0.4)',
+    paddingTop: 8,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100%',
-    zIndex: 1,
   },
   icon: {
     marginBottom: 4,
   },
   label: {
     fontSize: 9,
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
 });
 

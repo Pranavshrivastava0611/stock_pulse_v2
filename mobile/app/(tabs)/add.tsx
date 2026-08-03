@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -13,43 +13,16 @@ import {
   TextInputProps,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
 import { useAddTransaction } from '../../src/hooks/useTransactions';
 import { colors } from '../../src/theme/colors';
 import { fonts } from '../../src/theme/typography';
 
-interface GlowingInputProps extends TextInputProps {
+interface ClassyInputProps extends TextInputProps {
   label: string;
 }
 
-const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
+const ClassyInput: React.FC<ClassyInputProps> = ({ label, ...props }) => {
   const [isFocused, setIsFocused] = useState(false);
-  const borderGlow = useSharedValue(0);
-
-  useEffect(() => {
-    borderGlow.value = withTiming(isFocused ? 1 : 0, { duration: 200 });
-  }, [isFocused]);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      borderColor: withTiming(isFocused ? colors.primary : colors.divider, {
-        duration: 200,
-      }),
-      shadowColor: colors.primary,
-      shadowOpacity: borderGlow.value * 0.35,
-      shadowRadius: borderGlow.value * 8,
-      shadowOffset: { width: 0, height: 0 },
-      backgroundColor: withTiming(
-        isFocused ? 'rgba(79, 70, 229, 0.04)' : colors.inputBackground,
-        { duration: 200 }
-      ),
-    };
-  });
 
   return (
     <View style={styles.inputWrapper}>
@@ -63,7 +36,15 @@ const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
       >
         {label}
       </Text>
-      <Animated.View style={[styles.inputContainer, animatedStyle]}>
+      <View
+        style={[
+          styles.inputContainer,
+          {
+            borderColor: isFocused ? colors.primary : colors.divider,
+            backgroundColor: isFocused ? 'rgba(79, 70, 229, 0.03)' : colors.inputBackground,
+          },
+        ]}
+      >
         <TextInput
           {...props}
           onFocus={(e) => {
@@ -77,7 +58,7 @@ const GlowingInput: React.FC<GlowingInputProps> = ({ label, ...props }) => {
           style={styles.input}
           placeholderTextColor={colors.text.muted}
         />
-      </Animated.View>
+      </View>
     </View>
   );
 };
@@ -91,44 +72,6 @@ export default function AddTransactionScreen() {
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-
-  // Sliding toggle selector logic
-  const [toggleWidth, setToggleWidth] = useState(0);
-  const activePillOffset = useSharedValue(0);
-  const paddingInset = 3;
-  const pillWidth = (toggleWidth - paddingInset * 2) / 2;
-
-  useEffect(() => {
-    if (toggleWidth > 0) {
-      activePillOffset.value = withSpring(type === 'BUY' ? 0 : pillWidth, {
-        damping: 18,
-        stiffness: 140,
-      });
-    }
-  }, [type, toggleWidth, pillWidth]);
-
-  const animatedPillStyle = useAnimatedStyle(() => {
-    if (toggleWidth === 0) return { opacity: 0 };
-    return {
-      width: pillWidth,
-      transform: [{ translateX: activePillOffset.value }],
-      opacity: 1,
-    };
-  });
-
-  // Tactile button animations
-  const buttonScale = useSharedValue(1);
-  const animatedButtonStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
-
-  const handlePressIn = () => {
-    buttonScale.value = withTiming(0.96, { duration: 100 });
-  };
-
-  const handlePressOut = () => {
-    buttonScale.value = withTiming(1, { duration: 100 });
-  };
 
   const handleSubmit = async () => {
     setErrorMessage('');
@@ -181,16 +124,13 @@ export default function AddTransactionScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Custom Animated BUY / SELL Selector Toggle */}
-          <View
-            style={styles.toggleRow}
-            onLayout={(e) => setToggleWidth(e.nativeEvent.layout.width)}
-          >
-            {toggleWidth > 0 && (
-              <Animated.View style={[styles.togglePill, animatedPillStyle]} />
-            )}
+          {/* Flat Segmented BUY / SELL Selector Toggle */}
+          <View style={styles.toggleRow}>
             <TouchableOpacity
-              style={styles.toggleBtn}
+              style={[
+                styles.toggleBtn,
+                type === 'BUY' && styles.toggleBtnActive,
+              ]}
               onPress={() => setType('BUY')}
               activeOpacity={0.8}
             >
@@ -208,7 +148,10 @@ export default function AddTransactionScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.toggleBtn}
+              style={[
+                styles.toggleBtn,
+                type === 'SELL' && styles.toggleBtnActive,
+              ]}
               onPress={() => setType('SELL')}
               activeOpacity={0.8}
             >
@@ -232,26 +175,26 @@ export default function AddTransactionScreen() {
             </View>
           ) : null}
 
-          {/* Form Fields wrapped in glowing input cards */}
+          {/* Form Fields */}
           <View style={styles.formGroup}>
-            <GlowingInput
-              label="STOCK SYMBOL / TICKER"
+            <ClassyInput
+              label="STOCK SYMBOL"
               value={symbol}
               onChangeText={(val) => setSymbol(val.toUpperCase())}
-              placeholder="e.g. AAPL, RELIANCE.BSE, TCS.NS"
+              placeholder="e.g. AAPL, RELIANCE"
               autoCapitalize="characters"
               autoCorrect={false}
             />
 
-            <GlowingInput
-              label="QUANTITY (NUMBER OF SHARES)"
+            <ClassyInput
+              label="QUANTITY"
               value={quantity}
               onChangeText={setQuantity}
               placeholder="0.00"
               keyboardType="decimal-pad"
             />
 
-            <GlowingInput
+            <ClassyInput
               label="PRICE PER SHARE (INR)"
               value={price}
               onChangeText={setPrice}
@@ -259,23 +202,19 @@ export default function AddTransactionScreen() {
               keyboardType="decimal-pad"
             />
 
-            {/* Scale-animated submit button */}
             <TouchableOpacity
+              style={styles.submitBtn}
               onPress={handleSubmit}
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
               disabled={addTxMutation.isPending}
-              activeOpacity={1}
+              activeOpacity={0.8}
             >
-              <Animated.View style={[styles.submitBtn, animatedButtonStyle]}>
-                {addTxMutation.isPending ? (
-                  <ActivityIndicator color={colors.buttonText} size="small" />
-                ) : (
-                  <Text style={styles.submitBtnText}>
-                    RECORD {type} TRANSACTION
-                  </Text>
-                )}
-              </Animated.View>
+              {addTxMutation.isPending ? (
+                <ActivityIndicator color={colors.buttonText} size="small" />
+              ) : (
+                <Text style={styles.submitBtnText}>
+                  RECORD {type} TRANSACTION
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -314,40 +253,28 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingVertical: 20,
-    paddingBottom: 120, // Keep padded to clear floating custom tab bar
+    paddingBottom: 24, // Tab bar is inline, so standard padding is fine
   },
   toggleRow: {
     flexDirection: 'row',
-    position: 'relative',
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.divider,
-    borderRadius: 14,
-    height: 52,
+    borderRadius: 8,
+    height: 48,
     marginBottom: 20,
     overflow: 'hidden',
-    alignItems: 'center',
     padding: 3,
-  },
-  togglePill: {
-    position: 'absolute',
-    top: 3,
-    bottom: 3,
-    left: 3,
-    backgroundColor: colors.text.primary,
-    borderRadius: 10,
-    shadowColor: '#FFF',
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
   },
   toggleBtn: {
     flex: 1,
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
-    zIndex: 2,
+    borderRadius: 6,
+  },
+  toggleBtnActive: {
+    backgroundColor: colors.text.primary,
   },
   toggleText: {
     fontSize: 13,
@@ -359,7 +286,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
     marginBottom: 16,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   errorText: {
     fontFamily: fonts.sans,
@@ -379,17 +306,12 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   inputContainer: {
-    borderRadius: 12,
-    borderWidth: 1.5,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   input: {
     fontFamily: fonts.mono,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.text.primary,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -398,13 +320,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.buttonBackground,
     paddingVertical: 14,
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 8,
     marginTop: 12,
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
   },
   submitBtnText: {
     fontFamily: fonts.monoBold,
